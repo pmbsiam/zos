@@ -3,7 +3,7 @@
 ## Host requirements
 
 - Ubuntu 24.04 x86_64 (or a supported Linux distribution), KVM-enabled VM/bare metal, `/dev/kvm` available to the service user.
-- Persistent SSD mounted for `/opt/cuttlefish` and `/var/lib/zos/sessions`.
+- Persistent SSD mounted for `/opt/zos/cuttlefish` and `/var/lib/zos/sessions`.
 - Enough RAM/CPU/disk for each concurrent virtual phone; set concurrency limits conservatively.
 - Firewall: expose only HTTPS API through a reverse proxy. Keep ADB, Cuttlefish control and WebRTC ports private.
 
