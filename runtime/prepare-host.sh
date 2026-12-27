@@ -10,11 +10,10 @@ install -d -o zos -g zos -m 0750 /var/lib/zos /var/lib/zos/sessions
 install -d -o root -g zos -m 0750 /etc/zos
 install -d -o root -g zos -m 0750 /opt/zos
 install -d -o root -g zos -m 0750 /opt/zos/cuttlefish
-install -d -o root -g zos -m 0750 /opt/zos/cuttlefish
 if [[ ! -f /etc/zos/zos.env ]]; then
   install -o root -g zos -m 0640 /dev/null /etc/zos/zos.env
   echo "ZOS_JWT_SECRET=$(openssl rand -hex 32)" >> /etc/zos/zos.env
-  echo "ZOS_CVD_ROOT=/opt/cuttlefish" >> /etc/zos/zos.env
+  echo "ZOS_CVD_ROOT=/opt/zos/cuttlefish" >> /etc/zos/zos.env
   echo "ZOS_SESSION_ROOT=/var/lib/zos/sessions" >> /etc/zos/zos.env
   echo "ZOS_MAX_SESSIONS_PER_USER=1" >> /etc/zos/zos.env
 fi
