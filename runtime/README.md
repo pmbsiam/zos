@@ -18,7 +18,7 @@ Use the Android 17 release Cuttlefish image and host package from the **same bui
 ```bash
 sudo apt-get update
 sudo apt-get install -y unzip tar curl
-sudo mkdir -p /opt/cuttlefish /var/lib/zos/sessions
+sudo mkdir -p /opt/zos/cuttlefish /var/lib/zos/sessions
 sudo chown -R "$USER":"$USER" /opt/cuttlefish /var/lib/zos/sessions
 # Put the matching cvd-host_package.tar.gz and aosp_cf_x86_64_phone-img-*.zip in /tmp/cf-artifacts.
 cd /opt/cuttlefish
@@ -43,4 +43,4 @@ Run behind Caddy/Nginx with TLS and strict authentication. Cuttlefish's WebRTC v
 
 ## Operational warning
 
-The initial implementation launches/stops one Cuttlefish instance per session HOME. It is a development foundation, not yet a hardened multi-tenant service: registry persistence, host-level quotas, per-session network isolation, cleanup/reconciliation, WebRTC authorization and abuse controls must be completed before public access.
+The current MVP keeps a stable writable Cuttlefish workspace per Z OS user, so Android app/data state survives stop/start. SQLite stores account and session metadata. It is still a single-worker, one-active-phone-at-a-time implementation; before public multi-user access, add a scheduler/worker pool, resource quotas, per-session network isolation, authenticated WebRTC proxying, cleanup/reconciliation and abuse controls.
