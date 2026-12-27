@@ -23,7 +23,7 @@ def test_health_is_public():
 
 
 def test_sessions_require_authentication():
-    assert client.get("/v1/sessions").status_code == 503  # runtime auth secret is loaded at request time
+    assert client.get("/v1/sessions").status_code == 401
 
 
 def test_invalid_token_is_rejected(monkeypatch):
