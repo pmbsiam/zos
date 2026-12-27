@@ -1,53 +1,60 @@
 name: Deploy Z OS API
+
 on:
   workflow_dispatch:
-  push:
-    branches: [main]
-    paths:
-      - 'backend/**'
-      - 'runtime/**'
-      - 'deploy/**'
-      - '.github/workflows/deploy.yml'
+
 permissions:
   contents: read
+
 jobs:
   deploy:
-    if: ${{ vars.ZOS_DEPLOY_ENABLED == 'true' }}
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-24.04
+    environment: production
     steps:
       - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: '3.12'
+      - name: Validate deployment secrets
+        env:
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+        run: |
+          test -n "$DEPLOY_HOST"
+          test -n "$DEPLOY_USER"
+          test -n "$DEPLOY_SSH_KEY"
+          test -n "$DEPLOY_KNOWN_HOSTS"
       - name: Configure SSH
         env:
-          SSH_KEY: ${{ secrets.ZOS_DEPLOY_SSH_KEY }}
-          SSH_HOST: ${{ secrets.ZOS_DEPLOY_HOST }}
+          DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+          DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
         run: |
           install -d -m 700 ~/.ssh
-          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/id_ed25519
           chmod 600 ~/.ssh/id_ed25519
-          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          chmod 600 ~/.ssh/known_hosts
       - name: Upload application
         env:
-          SSH_HOST: ${{ secrets.ZOS_DEPLOY_HOST }}
-          SSH_USER: ${{ secrets.ZOS_DEPLOY_USER }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
         run: |
-          ssh "$SSH_USER@$SSH_HOST" 'sudo mkdir -p /opt/zos && sudo chown "$USER":"$USER" /opt/zos'
-          rsync -az --delete --exclude='.git' --exclude='.github' --exclude='cuttlefish/' --exclude='venv/' ./ "$SSH_USER@$SSH_HOST:/opt/zos/"
+          ssh -o BatchMode=yes "$DEPLOY_USER@$DEPLOY_HOST" 'mkdir -p /opt/zos/app'
+          rsync -az --delete --exclude='.git' --exclude='.github' ./ "$DEPLOY_USER@$DEPLOY_HOST:/opt/zos/app/"
       - name: Install and restart API
         env:
-          SSH_HOST: ${{ secrets.ZOS_DEPLOY_HOST }}
-          SSH_USER: ${{ secrets.ZOS_DEPLOY_USER }}
+          DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
+          DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
         run: |
-          ssh "$SSH_USER@$SSH_HOST" 'set -e
+          ssh -o BatchMode=yes "$DEPLOY_USER@$DEPLOY_HOST" 'set -e
             sudo test -f /etc/zos/zos.env
             sudo test -e /dev/kvm
-            python3 -m venv /opt/zos/venv
-            /opt/zos/venv/bin/pip install --upgrade pip
-            /opt/zos/venv/bin/pip install -r /opt/zos/backend/requirements.txt
-            sudo install -m 644 /opt/zos/deploy/zos-api.service /etc/systemd/system/zos-api.service
+            sudo install -m 0644 /opt/zos/app/deploy/zos-api.service /etc/systemd/system/zos-api.service
+            sudo python3 -m venv /opt/zos/venv
+            sudo /opt/zos/venv/bin/pip install --upgrade pip
+            sudo /opt/zos/venv/bin/pip install -r /opt/zos/app/backend/requirements.txt
             sudo systemctl daemon-reload
             sudo systemctl enable zos-api
             sudo systemctl restart zos-api
-            sudo systemctl --no-pager --full status zos-api'
+            sudo systemctl is-active --quiet zos-api
+            curl --fail --silent http://127.0.0.1:8080/health
+          '
