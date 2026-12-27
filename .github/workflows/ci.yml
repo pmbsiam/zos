@@ -40,6 +40,7 @@ jobs:
           bash -n runtime/check-host.sh
           bash -n scripts/install-cuttlefish-host.sh
           bash -n scripts/install-android17-artifacts.sh
+          bash -n scripts/smoke-test-cuttlefish.sh
 
   container-build:
     runs-on: ubuntu-24.04
