@@ -33,7 +33,7 @@ export CVD_HOST_PACKAGE=/path/to/cvd-host_package.tar.gz
 sudo -E scripts/install-android17-artifacts.sh
 ```
 
-Check that `/opt/zos/cuttlefish/bin/launch_cvd` and `stop_cvd` exist. Do not mix a host package and image ZIP from different build IDs.
+Check that `/opt/zos/cuttlefish/bin/launch_cvd` and `stop_cvd` exist. Do not mix a host package and image ZIP from different build IDs. Then run `ZOS_CVD_ROOT=/opt/zos/cuttlefish scripts/smoke-test-cuttlefish.sh` to verify the guest boots and appears in ADB; this requires the KVM host to be ready.
 
 ## 4. Install the API
 
