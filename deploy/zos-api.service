@@ -1,0 +1,21 @@
+[Unit]
+Description=Z OS Cloud Phone API
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=zos
+Group=zos
+WorkingDirectory=/opt/zos/backend
+EnvironmentFile=/etc/zos/zos.env
+ExecStart=/opt/zos/venv/bin/uvicorn app.main:app --host 127.0.0.1 --port 8080
+Restart=always
+RestartSec=3
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ReadWritePaths=/var/lib/zos /opt/cuttlefish
+
+[Install]
+WantedBy=multi-user.target
