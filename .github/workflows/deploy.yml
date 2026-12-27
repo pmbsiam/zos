@@ -1,0 +1,53 @@
+name: Deploy Z OS API
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - 'backend/**'
+      - 'runtime/**'
+      - 'deploy/**'
+      - '.github/workflows/deploy.yml'
+permissions:
+  contents: read
+jobs:
+  deploy:
+    if: ${{ secrets.ZOS_DEPLOY_HOST != '' && secrets.ZOS_DEPLOY_USER != '' && secrets.ZOS_DEPLOY_SSH_KEY != '' }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Configure SSH
+        env:
+          SSH_KEY: ${{ secrets.ZOS_DEPLOY_SSH_KEY }}
+          SSH_HOST: ${{ secrets.ZOS_DEPLOY_HOST }}
+        run: |
+          install -d -m 700 ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_ed25519
+          chmod 600 ~/.ssh/id_ed25519
+          ssh-keyscan -H "$SSH_HOST" >> ~/.ssh/known_hosts
+      - name: Upload application
+        env:
+          SSH_HOST: ${{ secrets.ZOS_DEPLOY_HOST }}
+          SSH_USER: ${{ secrets.ZOS_DEPLOY_USER }}
+        run: |
+          ssh "$SSH_USER@$SSH_HOST" 'sudo mkdir -p /opt/zos && sudo chown "$USER":"$USER" /opt/zos'
+          rsync -az --delete --exclude='.git' --exclude='.github' ./ "$SSH_USER@$SSH_HOST:/opt/zos/"
+      - name: Install and restart API
+        env:
+          SSH_HOST: ${{ secrets.ZOS_DEPLOY_HOST }}
+          SSH_USER: ${{ secrets.ZOS_DEPLOY_USER }}
+        run: |
+          ssh "$SSH_USER@$SSH_HOST" 'set -e
+            sudo test -f /etc/zos/zos.env
+            sudo test -e /dev/kvm
+            python3 -m venv /opt/zos/venv
+            /opt/zos/venv/bin/pip install --upgrade pip
+            /opt/zos/venv/bin/pip install -r /opt/zos/backend/requirements.txt
+            sudo install -m 644 /opt/zos/deploy/zos-api.service /etc/systemd/system/zos-api.service
+            sudo systemctl daemon-reload
+            sudo systemctl enable zos-api
+            sudo systemctl restart zos-api
+            sudo systemctl --no-pager --full status zos-api'
