@@ -172,7 +172,7 @@ class CuttlefishRuntime:
         if result.returncode != 0:
             message = (result.stderr or result.stdout or "launch_cvd failed")[-1600:]
             raise HTTPException(status_code=502, detail=f"Cuttlefish failed to start: {message}")
-        viewer_url = VIEWER_BASE_URL.rstrip("/") + "/" + session_id
+        viewer_url = VIEWER_BASE_URL.rstrip("/")
         return {"workspace": str(workspace), "viewer_url": viewer_url}
 
     def stop(self, workspace_value: str) -> None:
