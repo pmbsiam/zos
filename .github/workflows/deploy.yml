@@ -38,7 +38,7 @@ jobs:
           DEPLOY_HOST: ${{ secrets.DEPLOY_HOST }}
           DEPLOY_USER: ${{ secrets.DEPLOY_USER }}
         run: |
-          ssh -o BatchMode=yes "$DEPLOY_USER@$DEPLOY_HOST" 'mkdir -p /opt/zos/app'
+          ssh -o BatchMode=yes "$DEPLOY_USER@$DEPLOY_HOST" 'sudo mkdir -p /opt/zos/app && sudo chown "$USER":"$USER" /opt/zos/app'
           rsync -az --delete --exclude='.git' --exclude='.github' ./ "$DEPLOY_USER@$DEPLOY_HOST:/opt/zos/app/"
       - name: Install and restart API
         env:
