@@ -150,7 +150,6 @@ class CuttlefishRuntime:
         # Keep one stable workspace per Z OS user so app installs and Android data survive
         # stop/start cycles. Hard-link immutable base artifacts when possible to avoid
         # duplicating multi-GB system images; fall back to copies across filesystems.
-        workspace = SESSION_ROOT / user_id
         if not workspace.exists():
             def link_or_copy(source: str, destination: str) -> str:
                 try:
@@ -168,10 +167,9 @@ class CuttlefishRuntime:
                 timeout=int(config("ZOS_CVD_START_TIMEOUT", "180")), check=False,
             )
         except subprocess.TimeoutExpired:
-            shutil.rmtree(workspace, ignore_errors=True)
+            # Never erase a user's persistent Android data on a failed start.
             raise HTTPException(status_code=504, detail="Cuttlefish startup timed out")
         if result.returncode != 0:
-            shutil.rmtree(workspace, ignore_errors=True)
             message = (result.stderr or result.stdout or "launch_cvd failed")[-1600:]
             raise HTTPException(status_code=502, detail=f"Cuttlefish failed to start: {message}")
         viewer_url = VIEWER_BASE_URL.rstrip("/") + "/" + session_id
