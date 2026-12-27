@@ -7,6 +7,10 @@
 - Enough RAM/CPU/disk for each concurrent virtual phone; set concurrency limits conservatively.
 - Firewall: expose only HTTPS API through a reverse proxy. Keep ADB, Cuttlefish control and WebRTC ports private.
 
+## Prepare the Z OS service account
+
+After checking out this repository on the VM, run `sudo bash runtime/prepare-host.sh`. It creates the locked `zos` service account, adds it to the KVM-related groups, prepares persistent directories and generates `/etc/zos/zos.env`. Review that file and keep it readable only by root and the `zos` group.
+
 ## Install the matching Android 17 runtime artifacts
 
 Use the Android 17 release Cuttlefish image and host package from the **same build**. Google documents the host package + image pairing and `launch_cvd` flow. Start from the Android 17 AOSP Cuttlefish release tag `android-17.0.0_r2` / its corresponding CI build artifacts. The exact artifact build ID must match between `aosp_cf_x86_64_phone-img-*.zip` and `cvd-host_package.tar.gz`.
