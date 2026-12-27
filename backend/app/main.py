@@ -147,9 +147,18 @@ class CuttlefishRuntime:
         workspace = SESSION_ROOT / session_id
         if workspace.exists():
             raise HTTPException(status_code=409, detail="Session workspace already exists")
-        # Copy the matched host package + Android image set into the session HOME.
-        # Symlinks preserve the base image set; Cuttlefish writes runtime state to this workspace.
-        shutil.copytree(CVD_ROOT, workspace, symlinks=True)
+        # Keep one stable workspace per Z OS user so app installs and Android data survive
+        # stop/start cycles. Hard-link immutable base artifacts when possible to avoid
+        # duplicating multi-GB system images; fall back to copies across filesystems.
+        workspace = SESSION_ROOT / user_id
+        if not workspace.exists():
+            def link_or_copy(source: str, destination: str) -> str:
+                try:
+                    os.link(source, destination)
+                except OSError:
+                    shutil.copy2(source, destination)
+                return destination
+            shutil.copytree(CVD_ROOT, workspace, symlinks=True, copy_function=link_or_copy)
         env = os.environ.copy()
         env["HOME"] = str(workspace)
         command = [str(workspace / "bin" / "launch_cvd"), "--daemon", "--start_webrtc", "--num_instances=1"]
@@ -186,7 +195,8 @@ class CuttlefishRuntime:
         if result.returncode != 0:
             message = (result.stderr or result.stdout or "stop_cvd failed")[-1000:]
             raise HTTPException(status_code=502, detail=f"Cuttlefish failed to stop: {message}")
-        shutil.rmtree(workspace, ignore_errors=True)
+        # Preserve this user's workspace. Android app/data persistence is intentional;
+        # a separate account-deletion worker must securely erase it when requested.
 
 
 runtime = CuttlefishRuntime()
