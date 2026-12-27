@@ -64,6 +64,7 @@ def test_session_creation_and_listing_are_account_scoped(monkeypatch):
             "viewer_url": "https://viewer.example.test/session",
         },
     )
+    monkeypatch.setattr(runtime, "stop", lambda workspace: None)
 
     created = client.post(
         "/v1/sessions",
@@ -84,6 +85,11 @@ def test_session_creation_and_listing_are_account_scoped(monkeypatch):
     assert own_sessions.status_code == 200
     assert any(item["id"] == session_id for item in own_sessions.json())
     assert all(item["id"] != session_id for item in other_sessions.json())
+    cleanup = client.delete(
+        f"/v1/sessions/{session_id}",
+        headers={"Authorization": f"Bearer {token_a}"},
+    )
+    assert cleanup.status_code == 200
 
 
 def test_account_cannot_stop_another_users_session(monkeypatch):
