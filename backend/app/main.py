@@ -144,9 +144,9 @@ class CuttlefishRuntime:
             raise HTTPException(status_code=503, detail="ZOS_CVD_VIEWER_BASE_URL must be configured behind an authenticated HTTPS gateway")
 
         SESSION_ROOT.mkdir(parents=True, exist_ok=True)
-        workspace = SESSION_ROOT / session_id
-        if workspace.exists():
-            raise HTTPException(status_code=409, detail="Session workspace already exists")
+        workspace = SESSION_ROOT / user_id
+        if SESSION_ROOT.resolve() not in workspace.resolve().parents:
+            raise HTTPException(status_code=400, detail="Invalid account workspace")
         # Keep one stable workspace per Z OS user so app installs and Android data survive
         # stop/start cycles. Hard-link immutable base artifacts when possible to avoid
         # duplicating multi-GB system images; fall back to copies across filesystems.
