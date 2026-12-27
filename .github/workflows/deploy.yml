@@ -12,7 +12,7 @@ permissions:
   contents: read
 jobs:
   deploy:
-    if: ${{ secrets.ZOS_DEPLOY_HOST != '' && secrets.ZOS_DEPLOY_USER != '' && secrets.ZOS_DEPLOY_SSH_KEY != '' }}
+    if: ${{ vars.ZOS_DEPLOY_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
