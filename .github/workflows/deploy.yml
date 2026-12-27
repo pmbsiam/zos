@@ -34,7 +34,7 @@ jobs:
           SSH_USER: ${{ secrets.ZOS_DEPLOY_USER }}
         run: |
           ssh "$SSH_USER@$SSH_HOST" 'sudo mkdir -p /opt/zos && sudo chown "$USER":"$USER" /opt/zos'
-          rsync -az --delete --exclude='.git' --exclude='.github' ./ "$SSH_USER@$SSH_HOST:/opt/zos/"
+          rsync -az --delete --exclude='.git' --exclude='.github' --exclude='cuttlefish/' --exclude='venv/' ./ "$SSH_USER@$SSH_HOST:/opt/zos/"
       - name: Install and restart API
         env:
           SSH_HOST: ${{ secrets.ZOS_DEPLOY_HOST }}
