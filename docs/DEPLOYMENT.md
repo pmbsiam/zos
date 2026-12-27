@@ -43,13 +43,13 @@ Create the service account and directories:
 sudo useradd --system --create-home --home-dir /var/lib/zos --shell /usr/sbin/nologin zos || true
 sudo install -d -o zos -g zos /var/lib/zos /var/lib/zos/sessions
 sudo install -d -o root -g zos -m 0750 /etc/zos
-sudo install -d -o root -g root /opt/zos
+sudo install -d -o "$USER" -g "$USER" /opt/zos/app
 ```
 
 Clone this repository into `/opt/zos/app`, create the virtual environment, and install dependencies:
 
 ```bash
-sudo git clone https://github.com/pmbsiam/zos.git /opt/zos/app
+git clone https://github.com/pmbsiam/zos.git /opt/zos/app
 sudo python3 -m venv /opt/zos/venv
 sudo /opt/zos/venv/bin/pip install -r /opt/zos/app/backend/requirements.txt
 ```
